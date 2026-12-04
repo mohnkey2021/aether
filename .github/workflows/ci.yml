@@ -25,10 +25,9 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v2
         with:
           api-level: 34
-          cache: true
       - name: Make gradlew executable
         run: chmod +x gradlew
       - name: Gradle version

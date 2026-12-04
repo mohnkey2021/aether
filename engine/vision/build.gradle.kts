@@ -36,12 +36,12 @@ dependencies {
     implementation(project(":sensors:ipcam"))
 
     // CameraX
-    val camerax_version = "1.3.0"
+    val camerax_version = "1.4.0"
     implementation("androidx.camera:camera-core:${camerax_version}")
     implementation("androidx.camera:camera-camera2:${camerax_version}")
     implementation("androidx.camera:camera-view:${camerax_version}")
     implementation("androidx.camera:camera-video:${camerax_version}")
-    implementation("androidx.camera:camera-mlkit-vision:1.3.0-alpha02")
+    implementation("androidx.camera:camera-mlkit:${camerax_version}")
 
     // Media3 for RTSP
     val media3_version = "1.4.1"
@@ -50,7 +50,7 @@ dependencies {
 
     // TensorFlow Lite (fallback)
     implementation("org.tensorflow:tensorflow-lite-gpu:2.15.0")
-    implementation("org.tensorflow:tensorflow-lite-metadata:2.15.0")
+    implementation("org.tensorflow:tensorflow-lite-support:2.15.0")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")

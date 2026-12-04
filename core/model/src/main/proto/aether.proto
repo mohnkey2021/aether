@@ -2,6 +2,9 @@ syntax = "proto3";
 
 package org.aether.model;
 
+import "google/protobuf/any.proto";
+import "google/protobuf/struct.proto";
+
 option java_package = "org.aether.model";
 option java_multiple_files = true;
 option java_string_check_utf8 = true;

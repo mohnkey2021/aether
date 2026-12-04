@@ -60,6 +60,7 @@ dependencies {
     // Protobuf runtime
     implementation("com.google.protobuf:protobuf-javalite:3.25.3")
     implementation("com.google.protobuf:protobuf-kotlin:3.25.3")
+    implementation("com.google.protobuf:protobuf-java-util:3.25.3")
     implementation("io.grpc:grpc-stub:1.60.1")
     implementation("io.grpc:grpc-protobuf:1.60.1")
 

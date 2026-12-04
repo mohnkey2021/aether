@@ -24,13 +24,11 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
-          cache: gradle
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v2
         with:
           api-level: 34
-          ndk-version: r26d
-          cmdline-tools-version: latest
+          ndk-version: r25c
       - name: Make gradlew executable
         run: chmod +x gradlew
       - name: Build Debug APK

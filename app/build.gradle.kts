@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("org.jetbrains.kotlin.kapt")
     id("com.google.dagger.hilt.android") version "2.48.1"
     id("androidx.navigation.safeargs.kotlin") version "2.7.7"
 }

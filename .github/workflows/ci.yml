@@ -11,6 +11,8 @@ on:
 env:
   GRADLE_OPTS: "-Xmx4g -Dfile.encoding=UTF-8"
   JAVA_VERSION: "17"
+  ANDROID_SDK_ROOT: /opt/android-sdk
+  ANDROID_NDK_ROOT: /opt/android-sdk/ndk/25.2.9519653
 
 jobs:
   build-apk:
@@ -24,11 +26,21 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v2
-        with:
-          api-level: 34
-          ndk-version: r25c
+      - name: Install Android SDK
+        run: |
+          # Install Android SDK command line tools
+          mkdir -p $ANDROID_SDK_ROOT/cmdline-tools
+          cd $ANDROID_SDK_ROOT/cmdline-tools
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
+          unzip -q cmdline-tools.zip
+          mv cmdline-tools latest
+          rm cmdline-tools.zip
+          echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$ANDROID_SDK_ROOT/platform-tools" >> $GITHUB_PATH
+          # Accept licenses
+          yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses
+          # Install platforms and build tools
+          $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" "ndk;25.2.9519653"
       - name: Make gradlew executable
         run: chmod +x gradlew
       - name: Build Debug APK
@@ -38,108 +50,6 @@ jobs:
         with:
           name: aether-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-
-  # Disabled gates - enable when dependencies available
-  gate-g1-cesium:
-    name: Gate G1 - Cesium Native
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    if: false
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: ${{ env.JAVA_VERSION }}
-          distribution: temurin
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          ndk-version: r26d
-          cmake-version: '3.22.1'
-      - name: Build Cesium Native JNI
-        run: cd render/globe && ./gradlew assembleDebug --info
-      - name: Verify JNI Library
-        run: ls -la render/globe/build/intermediates/merged_native_libs/debug/out/lib/arm64-v8a/libcesium_native.so
-
-  gate-g2-sqlcipher:
-    name: Gate G2 - SQLCipher + Vec
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    if: false
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: ${{ env.JAVA_VERSION }}
-          distribution: temurin
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          ndk-version: r26d
-      - name: Build core:store
-        run: ./gradlew :core:store:assembleDebug
-      - name: Run Vector Search Tests
-        run: ./gradlew :core:store:testDebugUnitTest
-
-  gate-g3-rfdetr:
-    name: Gate G3 - RF-DETR Export
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    if: false
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install PyTorch & Export Tools
-        run: |
-          pip install torch torchvision onnx onnxruntime
-          pip install -r engine/vision/requirements-export.txt
-      - name: Export RF-DETR to LiteRT
-        run: cd engine/vision && python export_rfdetr.py --model rfdetr-base --output-format litert --quantization int8
-      - name: Verify Model Size & Latency
-        run: cd engine/vision && python verify_model.py --model litert_model.tflite --target-latency-ms 150
-
-  gate-g8-licenses:
-    name: Gate G8 - License Matrix
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    if: false
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify License Matrix
-        run: python scripts/verify_license_matrix.py config/license_matrix.yaml
-
-  security-scans:
-    name: Security Scans
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    if: false
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run SAST
-        uses: github/codeql-action/init@v3
-        with:
-          languages: kotlin, java, cpp
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-      - name: Dependency Scanning
-        uses: dependency-check/Dependency-Check_Action@main
-        with:
-          project: "AETHER"
-          path: "."
-          format: "HTML"
-          out: "reports"
-      - name: Upload Security Reports
-        uses: actions/upload-artifact@v4
-        with:
-          name: security-reports
-          path: reports/
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

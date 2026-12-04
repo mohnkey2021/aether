@@ -50,6 +50,8 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --info --stacktrace
         continue-on-error: true
+      - name: List APK files
+        run: find app/build/outputs -name "*.apk" -type f 2>/dev/null || echo "No APKs found"
       - name: Upload build logs
         if: always()
         uses: actions/upload-artifact@v4

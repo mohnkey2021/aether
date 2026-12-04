@@ -1,0 +1,316 @@
+name: AETHER CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 2 * * 0'  # Weekly full build
+
+env:
+  GRADLE_OPTS: "-Xmx4g -Dfile.encoding=UTF-8"
+  JAVA_VERSION: "17"
+
+jobs:
+  # Gate G1: Cesium Native build verification
+  gate-g1-cesium:
+    name: Gate G1 - Cesium Native
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: r26c
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+      - name: Build Cesium Native JNI
+        run: |
+          cd render/globe
+          ./gradlew assembleDebug --info
+      - name: Verify JNI Library
+        run: |
+          ls -la render/globe/build/intermediates/merged_native_libs/debug/out/lib/arm64-v8a/libcesium_native.so
+
+  # Gate G2: SQLCipher + Vector Search
+  gate-g2-sqlcipher-vec:
+    name: Gate G2 - SQLCipher + Vec
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*') }}
+      - name: Build core:store
+        run: ./gradlew :core:store:assembleDebug
+      - name: Run Vector Search Tests
+        run: ./gradlew :core:store:testDebugUnitTest
+
+  # Gate G3: RF-DETR Export & Latency
+  gate-g3-rfdetr:
+    name: Gate G3 - RF-DETR Export
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PyTorch & Export Tools
+        run: |
+          pip install torch torchvision onnx onnxruntime
+          pip install -r engine/vision/requirements-export.txt
+      - name: Export RF-DETR to LiteRT
+        run: |
+          cd engine/vision
+          python export_rfdetr.py --model rfdetr-base --output-format litert --quantization int8
+      - name: Verify Model Size & Latency
+        run: |
+          cd engine/vision
+          python verify_model.py --model litert_model.tflite --target-latency-ms 150
+
+  # Gate G4: Thermal & Battery Soak
+  gate-g4-thermal:
+    name: Gate G4 - Thermal/Battery Soak
+    runs-on: [self-hosted, android-device-tier-b]
+    timeout-minutes: 45
+    if: false  # Requires physical device lab
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Debug APK
+        run: adb install -r app/build/outputs/apk/debug/app-debug.apk
+      - name: Run 30-min Soak Test
+        run: |
+          adb shell am start -n org.aether/.MainActivity --es test_mode soak --ei duration_min 30
+          sleep 1800
+          adb shell dumpsys batterystats > batterystats.txt
+          adb shell dumpsys thermal > thermal.txt
+      - name: Verify Results
+        run: |
+          python scripts/verify_soak.py batterystats.txt thermal.txt --max-battery-pct 8 --max-thermal moderate
+
+  # Gate G5: Sky Lens Accuracy
+  gate-g5-skylens:
+    name: Gate G5 - Sky Lens Accuracy
+    runs-on: [self-hosted, android-device-tier-b]
+    timeout-minutes: 60
+    if: false  # Requires field testing
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Sky Lens Field Protocol
+        run: |
+          python scripts/field_test_skylens.py --trials 20 --devices 3 --target-accuracy 2.0
+
+  # Gate G6: RTSP/ONVIF Compatibility
+  gate-g6-rtsp:
+    name: Gate G6 - RTSP/ONVIF
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Test Cameras
+        run: docker-compose -f sensors/ipcam/test-cameras.yml up -d
+      - name: Run Integration Tests
+        run: ./gradlew :sensors:ipcam:connectedDebugAndroidTest
+      - name: Verify 1-hour Stability
+        run: python scripts/verify_rtsp_stability.py --duration 3600
+
+  # Gate G7: Play Policy & Scale
+  gate-g7-play:
+    name: Gate G7 - Play Policy/Scale
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Manifest Permissions
+        run: python scripts/verify_manifest.py app/src/main/AndroidManifest.xml
+      - name: Check Data Safety Form
+        run: python scripts/verify_data_safety.py privacy/data_safety_form.json
+      - name: Aggregator Load Test
+        run: |
+          cd server/aggregator
+          cargo test --release load_test -- --test-threads=4
+
+  # Gate G8: License Matrix
+  gate-g8-licenses:
+    name: Gate G8 - License Matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify License Matrix
+        run: python scripts/verify_license_matrix.py config/license_matrix.yaml
+      - name: Check Denylist
+        run: ./gradlew denylistCheck
+
+  # Gate G9: Voice/LLM Tiers
+  gate-g9-voice:
+    name: Gate G9 - Voice/LLM Tiers
+    runs-on: [self-hosted, android-device-tier-a]
+    timeout-minutes: 30
+    if: false  # Requires device with NPU
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Voice Benchmark
+        run: python scripts/benchmark_voice.py --model gemma-4-e2b --target-latency 2500
+
+  # Gate G10: Privacy Pipeline
+  gate-g10-privacy:
+    name: Gate G10 - Privacy Pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for Persisted Embeddings
+        run: python scripts/scan_embeddings.py engine/vision/build/outputs
+      - name: Verify Blur Recall
+        run: python scripts/verify_blur.py --target-recall 0.99
+
+  # Main build & test
+  build-and-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [gate-g1-cesium, gate-g2-sqlcipher-vec, gate-g8-licenses]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: r26c
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*') }}
+      - name: Build All Modules
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Run Unit Tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+      - name: Run Lint
+        run: ./gradlew lintDebug --no-daemon
+      - name: Denylist Check
+        run: ./gradlew denylistCheck --no-daemon
+      - name: Kover Coverage
+        run: ./gradlew koverReport --no-daemon
+      - name: Upload Coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./build/reports/kover/report.xml
+
+  # Replay harness tests
+  replay-tests:
+    name: Replay Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+      - name: Download Test Fixtures
+        run: python scripts/download_replay_fixtures.py
+      - name: Run Replay Tests
+        run: ./gradlew :tools:replay:testDebugUnitTest --no-daemon
+
+  # Accessibility tests
+  accessibility-tests:
+    name: Accessibility Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: temurin
+      - name: Run Accessibility Tests
+        run: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.aether.accessibility.AccessibilityTestSuite
+
+  # Security scans
+  security-scans:
+    name: Security Scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run SAST
+        uses: github/codeql-action/init@v3
+        with:
+          languages: kotlin, java, cpp
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+      - name: Dependency Scanning
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: "AETHER"
+          path: "."
+          format: "HTML"
+          out: "reports"
+      - name: Upload Security Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: reports/
+
+  # Leadership Criteria verification
+  leadership-criteria:
+    name: Leadership Criteria Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.event_name == 'schedule' || github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify LC Metrics
+        run: python scripts/verify_leadership_criteria.py --threshold-file config/lc_thresholds.yaml
+
+  # Notify on failure
+  notify-failure:
+    name: Notify Failure
+    runs-on: ubuntu-latest
+    needs: [gate-g1-cesium, gate-g2-sqlcipher-vec, gate-g3-rfdetr, gate-g4-thermal, gate-g5-skylens, gate-g6-rtsp, gate-g7-play, gate-g8-licenses, gate-g9-voice, gate-g10-privacy, build-and-test, replay-tests, accessibility-tests, security-scans, leadership-criteria]
+    if: failure()
+    steps:
+      - name: Send Failure Notification
+        run: |
+          echo "CI failed - check GitHub Actions for details"
+          # Add Slack/email notification here
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true

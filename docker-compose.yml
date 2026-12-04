@@ -1,0 +1,88 @@
+version: '3.8'
+
+services:
+  # Android Build
+  android-build:
+    build:
+      context: .
+      target: android-builder
+    volumes:
+      - .:/aether
+      - gradle-cache:/root/.gradle
+      - maven-cache:/root/.m2
+    working_dir: /aether
+    command: gradle assembleDebug --no-daemon
+
+  # Rust Build
+  rust-build:
+    build:
+      context: .
+      target: rust-builder
+    volumes:
+      - .:/aether
+      - cargo-cache:/usr/local/cargo/registry
+      - cargo-git:/usr/local/cargo/git
+    working_dir: /aether/server/aggregator
+    command: cargo build --release --workspace
+
+  # Full Build (combined)
+  full-build:
+    build:
+      context: .
+      target: full-builder
+    volumes:
+      - .:/aether
+      - gradle-cache:/root/.gradle
+      - cargo-cache:/usr/local/cargo/registry
+      - cargo-git:/usr/local/cargo/git
+      - maven-cache:/root/.m2
+    working_dir: /aether
+    command: >
+      bash -c "
+        gradle assembleDebug --no-daemon -x test &&
+        cd server/aggregator &&
+        cargo build --release --workspace
+      "
+
+  # Run Tests
+  test:
+    build:
+      context: .
+      target: full-builder
+    volumes:
+      - .:/aether
+      - gradle-cache:/root/.gradle
+      - cargo-cache:/usr/local/cargo/registry
+      - maven-cache:/root/.m2
+    working_dir: /aether
+    command: >
+      bash -c "
+        gradle testDebugUnitTest --no-daemon &&
+        cd server/aggregator &&
+        cargo test --workspace
+      "
+
+  # Development shell
+  dev:
+    build:
+      context: .
+      target: android-builder
+    volumes:
+      - .:/aether
+      - gradle-cache:/root/.gradle
+      - maven-cache:/root/.m2
+    working_dir: /aether
+    stdin_open: true
+    tty: true
+    command: bash
+
+volumes:
+  gradle-cache:
+  cargo-cache:
+  cargo-git:
+  maven-cache:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: C:/Users/user/.m2

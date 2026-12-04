@@ -1,0 +1,27 @@
+[package]
+name = "aggregator-core"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[dependencies]
+# Workspace dependencies
+tokio = { workspace = true, features = ["full", "tracing"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+h3o = { workspace = true }
+config = { workspace = true }
+bytes = { workspace = true }
+prost = { workspace = true }
+prost-types = { workspace = true }
+
+# Additional
+async-trait = "0.1"
+futures = "0.3"
+parking_lot = "0.12"
+dashmap = "5.5"

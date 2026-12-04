@@ -1,0 +1,489 @@
+syntax = "proto3";
+
+package org.aether.model;
+
+option java_package = "org.aether.model";
+option java_multiple_files = true;
+option java_string_check_utf8 = true;
+
+// ============================================================================
+// Core Enums
+// ============================================================================
+
+enum PrivacyClass {
+  PRIVACY_CLASS_UNSPECIFIED = 0;
+  PUBLIC = 1;                    // Public, non-personal (quakes, fires, satellites, most aircraft/vessels)
+  PUBLIC_SENSITIVE = 2;          // Public but alerts/following could enable harm (sensitive aircraft/vessels, emergency assets)
+  USER_PRIVATE = 3;              // User-owned sensor data (camera frames, audio, IMU traces)
+  PERSON_EPHEMERAL = 4;          // Detections of people (anonymous session-scoped track IDs only)
+}
+
+enum LicenseTag {
+  LICENSE_TAG_UNSPECIFIED = 0;
+  APACHE_2_0 = 1;
+  MIT = 2;
+  BSD_3_CLAUSE = 3;
+  ODBL = 4;                      // OpenStreetMap
+  CC_BY_4_0 = 5;
+  CC_BY_SA_4_0 = 6;
+  PUBLIC_DOMAIN = 7;
+  FAIR_USE = 8;                  // Aggregator-side only
+  PROPRIETARY_RESTRICTED = 9;    // Requires explicit Gate G8 sign-off
+  CUSTOM = 10;                   // See license_text field
+}
+
+enum EntityKind {
+  ENTITY_KIND_UNSPECIFIED = 0;
+  AIRCRAFT = 1;
+  VESSEL = 2;
+  SATELLITE = 3;
+  CAMERA_TRACK = 4;              // User camera detection track
+  ZONE_FEATURE = 5;              // Watch zone, fire perimeter, hazard area
+  WEATHER_CELL = 6;              // Storm cell, radar feature
+  SEISMIC_EVENT = 7;             // Earthquake, tremor
+  FIRE_HOTSPOT = 8;              // Active fire detection
+  INFRASTRUCTURE = 9;            // Road, rail, port, power plant
+  ENVIRONMENTAL_FIELD = 10;      // Air quality, radiation, smoke plume
+  ORBITAL_OBJECT = 11;           // Debris, rocket body
+  SPACE_WEATHER = 12;            // Solar flare, geomagnetic storm
+}
+
+enum ScoreTier {
+  SCORE_TIER_UNSPECIFIED = 0;
+  ALL_CLEAR = 1;                 // Explicit "nothing elevated" state
+  RELEVANT = 2;                  // Informational, no action needed
+  ELEVATED = 3;                  // User attention warranted
+  CRITICAL = 4;                  // Immediate action may be needed
+}
+
+enum SourceCapability {
+  SOURCE_CAPABILITY_UNSPECIFIED = 0;
+  STREAM = 1;                    // Push/WebSocket/SSE
+  POLL = 2;                      // REST/OGC API with cursors
+  BACKFILL = 3;                  // Historical range queries
+  HEALTH = 4;                    // Health/status endpoint
+}
+
+enum AuthMode {
+  AUTH_MODE_UNSPECIFIED = 0;
+  ANONYMOUS = 1;
+  API_KEY = 2;
+  OAUTH = 3;
+  LOCAL_AUTH = 4;                // User-provided credentials for local device
+}
+
+enum ObservationQuality {
+  OBSERVATION_QUALITY_UNSPECIFIED = 0;
+  HIGH = 1;                      // Authoritative source, validated
+  MEDIUM = 2;                    // Reliable source, minor uncertainties
+  LOW = 3;                       // Unverified, modeled, or inferred
+  UNKNOWN = 4;                   // Quality not assessed
+}
+
+// ============================================================================
+// Core Types (§5.1, §5.2, §5.3)
+// ============================================================================
+
+message Timestamp {
+  int64 seconds = 1;
+  int32 nanos = 2;
+}
+
+message Duration {
+  int64 seconds = 1;
+  int32 nanos = 2;
+}
+
+message WGS84Point {
+  double latitude = 1;           // Degrees, WGS84
+  double longitude = 2;          // Degrees, WGS84
+  double height = 3;             // Ellipsoidal height, meters
+}
+
+message WGS84Polygon {
+  repeated WGS84Point vertices = 1;
+  repeated WGS84Polygon holes = 2;
+}
+
+message Uncertainty {
+  oneof representation {
+    double radius_meters = 1;           // Circular uncertainty
+    CovarianceMatrix covariance = 2;    // Full covariance (3x3 for position)
+  }
+}
+
+message CovarianceMatrix {
+  repeated double values = 1;    // Row-major, size = dimension^2
+  int32 dimension = 2;
+}
+
+message H3Index {
+  int64 cell_id = 1;             // H3 cell index (uint64)
+  int32 resolution = 2;          // H3 resolution (0-15)
+}
+
+message Provenance {
+  string source_id = 1;           // Stable source identifier (e.g., "adsb.lol", "usgs-fdsn")
+  string provider_id = 2;         // Provider identifier (e.g., "adsb-lol", "usgs")
+  string dataset_id = 3;          // Specific dataset/product (e.g., "adsb-realtime", "earthquakes-1h")
+  string adapter_version = 4;     // Adapter version that produced this record
+  string retrieval_cursor = 5;    // Provider cursor/sequence/ETag for resume
+  Timestamp t_observed = 6;       // When AETHER received the observation
+  Timestamp t_ingested = 7;       // When AETHER normalized and stored it
+  Timestamp t_published = 8;      // When provider published (if available, else null)
+  Timestamp t_event = 9;          // When the event actually occurred (if known)
+  Timestamp t_processed = 10;     // When intelligence processing completed
+  string transformation_lineage = 11; // JSON: chain of transforms applied
+  string source_version = 12;     // Provider data version/schema version
+  QualityFlags quality = 13;
+}
+
+message QualityFlags {
+  ObservationQuality quality = 1;
+  bool is_preliminary = 2;
+  bool is_revised = 3;
+  bool has_conflicting_sources = 4;
+  repeated string validation_warnings = 5;
+}
+
+message LicenseInfo {
+  LicenseTag tag = 1;
+  string attribution_text = 2;
+  string license_url = 3;
+  bool commercial_use_permitted = 4;
+  bool redistribution_permitted = 5;
+  string custom_license_text = 6;  // If tag == CUSTOM
+}
+
+// ============================================================================
+// Observation (§5.1) - One raw datum from one source
+// ============================================================================
+
+message Observation {
+  string observation_id = 1;      // UUID v7 (time-ordered)
+  string source_id = 2;           // Links to SourceRegistry
+  string provider_record_id = 3;  // Provider's native ID (e.g., ICAO24, MMSI, event ID)
+  Provenance provenance = 4;      // MANDATORY - ingest rejects without this
+  LicenseInfo license = 5;        // MANDATORY - ingest rejects without this (LC-9)
+  PrivacyClass privacy_class = 6; // MANDATORY - every record must have privacy class
+  Timestamp t_event = 7;          // When it happened (bitemporal)
+  Timestamp t_observed = 8;       // When AETHER learned it
+  Timestamp t_ingested = 9;       // When normalized and stored
+  WGS84Point geometry = 10;       // Point location (use polygon for areas)
+  WGS84Polygon polygon = 11;      // For areal observations
+  Uncertainty uncertainty = 12;   // MANDATORY - never omitted
+  repeated H3Index h3_cells = 13; // Resolutions 5, 7, 9 for baselines/proximity
+  string crs = 14;                // Coordinate reference system (default "WGS84")
+  string units = 15;              // Units of measurement (SI preferred)
+  string variable_id = 16;        // Provider variable/product identifier
+  google.protobuf.Any payload = 17; // Source-specific payload (type-safe per adapter)
+  int32 confidence = 18;          // 0-100, source-reported confidence
+}
+
+// ============================================================================
+// Entity (§5.1) - Resolved real-world thing
+// ============================================================================
+
+message EntityKey {
+  oneof key {
+    string icao24 = 1;            // Aircraft: 24-bit address (hex)
+    string mmsi = 2;              // Vessel: 9-digit MMSI
+    int64 norad_id = 3;           // Satellite: NORAD catalog number
+    string local_track_id = 4;    // Camera track: session-scoped UUID
+    string zone_id = 5;           // Watch zone: user-defined ID
+  }
+}
+
+message Entity {
+  string entity_id = 1;           // UUID v7
+  EntityKind kind = 2;
+  EntityKey keys = 3;             // Primary identifier(s)
+  PrivacyClass privacy_class = 4; // Derived from source observations
+  repeated ObservationState state_history = 5; // Time-ordered state estimates
+  ObservationState current_state = 6; // Latest state (convenience)
+  Timestamp ttl = 7;              // Time-to-live, when entity expires if not updated
+  double confidence = 8;          // 0-1, fused confidence
+  repeated string source_ids = 9; // Contributing source IDs
+  map<string, string> metadata = 10; // Extensible metadata
+}
+
+message ObservationState {
+  Timestamp timestamp = 1;
+  WGS84Point position = 2;
+  WGS84Point velocity = 3;        // m/s (if applicable)
+  Uncertainty uncertainty = 4;
+  map<string, google.protobuf.Value> attributes = 5; // Kind-specific attributes
+  repeated string observation_ids = 6; // Source observations for this state
+  double confidence = 7;
+}
+
+// ============================================================================
+// Track (§5.1) - Time-ordered state estimates
+// ============================================================================
+
+message Track {
+  string track_id = 1;            // UUID v7
+  string entity_id = 2;
+  repeated TrackPoint points = 3; // Full resolution for 72h, then downsampled
+}
+
+message TrackPoint {
+  Timestamp timestamp = 1;
+  WGS84Point position = 2;
+  WGS84Point velocity = 3;
+  Uncertainty uncertainty = 4;
+  repeated string observation_ids = 5;
+  double confidence = 6;
+  map<string, google.protobuf.Value> attributes = 7;
+}
+
+// ============================================================================
+// Event (§5.4) - Something that happened
+// ============================================================================
+
+message Event {
+  string event_id = 1;            // UUID v7
+  string kind = 2;                // e.g., "earthquake", "fire_detection", "loitering", "jamming_zone"
+  WGS84Point geometry = 3;
+  WGS84Polygon polygon = 4;
+  Timestamp t_start = 5;
+  Timestamp t_end = 6;            // Null if ongoing
+  repeated string linked_entity_ids = 7;
+  int32 severity_hint = 8;        // 0-100
+  PrivacyClass privacy_class = 9;
+  repeated string source_ids = 10;
+  Provenance provenance = 11;
+  LicenseInfo license = 12;
+}
+
+// ============================================================================
+// Zone (§5.4) - User-defined or system region with baselines
+// ============================================================================
+
+message Zone {
+  string zone_id = 1;             // UUID v7
+  string name = 2;
+  WGS84Polygon polygon = 3;
+  repeated H3Index h3_cover = 4;  // H3 cells at resolution 7/9
+  repeated string subscribed_layers = 5; // Source IDs this zone watches
+  map<string, string> quiet_hours = 6; // Day-of-week -> "HH:MM-HH:MM" (local time)
+  map<string, double> baselines = 7;   // Layer -> baseline value (median/MAD)
+  PrivacyClass privacy_class = 8; // USER_PRIVATE for user zones
+}
+
+// ============================================================================
+// Score (§7.1) - Priority Engine output
+// ============================================================================
+
+message Score {
+  string score_id = 1;            // UUID v7
+  string zone_id = 2;             // Watch zone this applies to (or "global")
+  ScoreTier tier = 3;
+  double value = 4;               // Calibrated 0-1
+  repeated Evidence evidence = 5; // MANDATORY - every score has evidence trace
+  Timestamp expires = 6;          // When this score expires
+  map<string, string> model_versions = 7; // Model versions used
+  repeated Action actions = 8;    // Suggested user actions
+}
+
+message Evidence {
+  string evidence_id = 1;         // UUID v7
+  string signal_id = 2;           // Rule/model that fired (e.g., "fire.detection", "adsb.emergency")
+  string source_id = 3;           // Source that provided the signal
+  Timestamp observed_at = 4;
+  Duration freshness = 5;         // Age of observation at scoring time
+  double contribution = 6;        // Signed additive contribution to score (-1 to +1)
+  bool supports = 7;              // True if supports conclusion, false if contradicts
+  string description = 8;         // Human-readable explanation
+  map<string, google.protobuf.Value> metadata = 9;
+}
+
+message Action {
+  string action_id = 1;
+  string label = 2;               // User-facing label
+  string intent = 3;              // Android intent or internal action
+  map<string, string> params = 4;
+  bool requires_confirmation = 5;
+}
+
+// ============================================================================
+// Source Registry (§6, §21.1) - Catalog of all sources
+// ============================================================================
+
+message SourceRegistryEntry {
+  string source_id = 1;           // Stable identifier
+  string provider_name = 2;
+  string product_id = 3;          // Dataset/product identifier
+  string adapter_version = 4;
+  string documentation_url = 5;
+  // Access
+  string protocol = 6;            // "websocket", "rest", "ogc-api", "cap", "stac", "local"
+  string base_url = 7;
+  repeated string supported_query_shapes = 8;
+  AuthMode auth_mode = 9;
+  string credential_owner = 10;   // "aggregator" | "user" | "none"
+  string quota_policy = 11;       // Human-readable quota/rate limit
+  // Coverage
+  string geographic_extent = 12;  // WKT or "global"
+  string spatial_resolution = 13;
+  string temporal_range = 14;
+  repeated string supported_variables = 15;
+  string known_gaps = 16;
+  // Cadence
+  Duration documented_cadence = 17;
+  Duration expected_latency = 18;
+  Duration freshness_sla = 19;
+  string retention = 20;
+  bool backfill_available = 21;
+  // Governance
+  LicenseInfo license = 22;
+  PrivacyClass privacy_class = 23;
+  string retention_policy = 24;
+  string g8_signoff = 25;         // "approved:owner:date" or "pending"
+  // Operations
+  string health_endpoint = 26;
+  Timestamp last_success = 27;
+  Timestamp last_failure = 28;
+  string retry_state = 29;
+  string quota_state = 30;
+  string fallback_source_id = 31;
+  string circuit_breaker_state = 32; // "closed" | "open" | "half-open"
+  // Quality
+  string timestamp_semantics = 33;
+  string coordinate_reference_system = 34;
+  string units = 35;
+  string uncertainty_semantics = 36;
+  string confidence_semantics = 37;
+  string known_biases = 38;
+  string validation_rules = 39;
+  // Capabilities
+  repeated SourceCapability capabilities = 40;
+}
+
+// ============================================================================
+// Source Health (§21, §24.1)
+// ============================================================================
+
+message SourceHealth {
+  string source_id = 1;
+  enum State { HEALTHY = 0; DEGRADED = 1; STALE = 2; UNAVAILABLE = 3; }
+  State state = 2;
+  Timestamp last_success = 3;
+  Timestamp last_failure = 4;
+  string failure_reason = 5;
+  string fallback_in_use = 6;
+  int32 consecutive_failures = 7;
+  int32 quota_remaining = 8;
+  double freshness_seconds = 9;   // Age of newest observation
+  bool circuit_open = 10;
+}
+
+// ============================================================================
+// Capability Manifest (§21)
+// ============================================================================
+
+message CapabilityManifest {
+  string source_id = 1;
+  repeated SourceCapability capabilities = 2;
+  map<string, string> capability_details = 3; // Capability -> detail JSON
+}
+
+// ============================================================================
+// Poll Result (§21)
+// ============================================================================
+
+message PollResult {
+  repeated Observation observations = 1;
+  string next_cursor = 2;
+  bool has_more = 3;
+  Duration suggested_poll_interval = 4;
+}
+
+// ============================================================================
+// Page for Backfill (§21)
+// ============================================================================
+
+message Page {
+  repeated Observation observations = 1;
+  string next_cursor = 2;
+  bool has_more = 3;
+  int64 total_estimate = 4;
+}
+
+// ============================================================================
+// Scope for Queries
+// ============================================================================
+
+message Scope {
+  repeated H3Index h3_cells = 1;     // H3 cells at resolution 5/7/9
+  WGS84Polygon bounding_polygon = 2; // Alternative to H3
+  Timestamp t_start = 3;
+  Timestamp t_end = 4;
+  repeated string layer_ids = 5;     // Specific layers to query
+  int32 max_results = 6;
+}
+
+// ============================================================================
+// Time Range
+// ============================================================================
+
+message TimeRange {
+  Timestamp start = 1;
+  Timestamp end = 2;
+}
+
+// ============================================================================
+// World State Engine Types (§23)
+// ============================================================================
+
+message WorldStateRecord {
+  string record_id = 1;             // UUID v7
+  string subject_id = 2;            // Entity/feature ID
+  string subject_kind = 3;          // EntityKind as string
+  WGS84Point geometry = 4;
+  repeated H3Index h3_cells = 5;
+  Timestamp valid_from = 6;         // When this state became valid
+  Timestamp valid_to = 7;           // When this state expires (null = ongoing)
+  Timestamp observation_from = 8;   // Earliest supporting observation
+  Timestamp observation_to = 9;     // Latest supporting observation
+  map<string, google.protobuf.Value> state_variables = 10; // Variable -> value with units
+  repeated string supporting_observation_ids = 11;
+  repeated string contradicting_observation_ids = 12;
+  Duration source_freshness = 13;   // Freshness of newest supporting observation
+  Uncertainty uncertainty = 14;
+  string model_version = 15;        // If derived (e.g., "gwse-fusion-v1.2")
+  string derivation_method = 16;    // e.g., "kalman_fusion", "convergence_bin", "sgp4_propagation"
+  Timestamp expiry = 17;            // When this record should be re-evaluated
+}
+
+message RelationshipLink {
+  string link_id = 1;
+  string source_subject_id = 2;
+  string target_subject_id = 3;
+  string relationship_type = 4;     // "causes", "influences", "coincident", "contains", "adjacent"
+  double confidence = 5;            // 0-1
+  Timestamp observed_at = 6;
+  repeated string evidence_observation_ids = 7;
+  Timestamp expiry = 8;
+}
+
+message ForecastHypothesis {
+  string hypothesis_id = 1;
+  string subject_id = 2;
+  Timestamp horizon_start = 3;
+  Timestamp horizon_end = 4;
+  map<string, google.protobuf.Value> predicted_state = 5;
+  repeated string assumptions = 6;
+  Uncertainty uncertainty = 7;
+  double confidence = 8;
+  string model_version = 9;
+}
+
+message KnowledgeSnapshot {
+  string snapshot_id = 1;
+  Timestamp as_of = 2;
+  repeated WorldStateRecord records = 3;
+  repeated RelationshipLink relationships = 4;
+  repeated ForecastHypothesis forecasts = 5;
+  map<string, string> coverage_gaps = 6; // Region -> gap description
+}

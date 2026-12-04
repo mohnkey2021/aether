@@ -1,0 +1,93 @@
+database_url = "postgresql://aether:aether@localhost:5432/aether"
+
+[api]
+max_body_size = 10485760
+sse_heartbeat_interval_secs = 30
+rate_limit_rps = 100
+
+[ingest]
+poll_interval_secs = 10
+max_retries = 3
+retry_backoff_secs = 5
+
+[ingest.adsb]
+url = "https://api.adsb.lol/v2"
+api_key = ""
+
+[ingest.ais]
+url = "wss://stream.aisstream.io/v0/stream"
+api_key = ""
+bbox = { min_lat = -90.0, min_lon = -180.0, max_lat = 90.0, max_lon = 180.0 }
+
+[ingest.earthquakes]
+url = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson"
+min_magnitude = 2.5
+
+[ingest.fires]
+map_key = ""
+sources = ["modis", "viirs"]
+area_km2 = 1000000.0
+
+[ingest.weather]
+url = "https://api.open-meteo.com/v1/forecast"
+user_agent = "AETHER/0.1"
+
+[ingest.satellites]
+groups = ["stations", "amateur", "weather", "gnss"]
+cache_ttl_hours = 24
+
+[tiles]
+pmtiles_dir = "./data/pmtiles"
+cache_dir = "./data/cache"
+max_cache_size_gb = 10
+rebuild_interval_hours = 6
+
+[[tiles.layers]]
+id = "adsb"
+name = "ADS-B Aircraft"
+layer_type = "Pmtiles"
+min_zoom = 2
+max_zoom = 14
+tile_size = 4096
+attribution = "ADS-B data from adsb.lol"
+source_query = "SELECT * FROM mvt_adsb WHERE z =  AND x =  AND y = "
+
+[[tiles.layers]]
+id = "ais"
+name = "AIS Vessels"
+layer_type = "Pmtiles"
+min_zoom = 2
+max_zoom = 14
+tile_size = 4096
+attribution = "AIS data from AISStream"
+source_query = "SELECT * FROM mvt_ais WHERE z =  AND x =  AND y = "
+
+[[tiles.layers]]
+id = "fires"
+name = "Active Fires"
+layer_type = "Pmtiles"
+min_zoom = 2
+max_zoom = 14
+tile_size = 4096
+attribution = "Fire data from NASA FIRMS"
+source_query = "SELECT * FROM mvt_fires WHERE z =  AND x =  AND y = "
+
+[[tiles.layers]]
+id = "weather"
+name = "Weather Alerts"
+layer_type = "Pmtiles"
+min_zoom = 2
+max_zoom = 12
+tile_size = 4096
+attribution = "Weather data from NWS"
+source_query = "SELECT * FROM mvt_weather WHERE z =  AND x =  AND y = "
+
+[[tiles.layers]]
+id = "satellites"
+name = "Satellite Tracks"
+layer_type = "Pmtiles"
+min_zoom = 2
+max_zoom = 12
+tile_size = 4096
+attribution = "TLE data from CelesTrak"
+source_query = "SELECT * FROM mvt_satellites WHERE z =  AND x =  AND y = "

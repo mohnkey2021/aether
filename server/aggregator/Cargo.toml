@@ -1,0 +1,54 @@
+[workspace]
+resolver = "2"
+members = [
+    "aggregator-core",
+    "aggregator-api",
+    "aggregator-ingest",
+    "aggregator-tiles",
+    "aggregator-sources",
+]
+
+[workspace.dependencies]
+# Core
+tokio = { version = "1.38", features = ["full", "tracing"] }
+axum = "0.7"
+tower = "0.4"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+config = "0.14"
+uuid = { version = "1.7", features = ["serde", "v7", "fast-rng"] }
+chrono = { version = "0.4", features = ["serde"] }
+h3o = "0.5"
+
+# Database
+sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "migrate", "offline"] }
+tokio-postgres = "0.7"
+postgis = { version = "0.5", features = ["sqlx-postgres", "chrono"] }
+
+# Messaging
+async-nats = "0.34"
+bytes = "1.5"
+
+# HTTP Client
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "gzip", "brotli", "stream"] }
+
+# Geo
+geo-types = "0.7"
+geojson = "0.11"
+pmtiles = "0.3"
+
+# Protobuf
+prost = "0.12"
+prost-types = "0.12"
+tonic = "0.10"
+
+# Metrics
+metrics = "0.21"
+metrics-exporter-prometheus = "0.15"
+
+# Testing
+mockall = { version = "0.12", features = ["nightly"] }

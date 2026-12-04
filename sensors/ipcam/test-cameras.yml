@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # RTSP test camera (simulated)
+  rtsp-camera-1:
+    image: ullaakut/cameratest:latest
+    environment:
+      - CAMERA_NAME=test-cam-1
+      - RESOLUTION=1920x1080
+      - FRAMERATE=30
+      - CODEC=h264
+    ports:
+      - "8554:8554"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8554/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rtsp-camera-2:
+    image: ullaakut/cameratest:latest
+    environment:
+      - CAMERA_NAME=test-cam-2
+      - RESOLUTION=1280x720
+      - FRAMERATE=15
+      - CODEC=h265
+    ports:
+      - "8555:8554"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8555/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ONVIF test camera (mock)
+  onvif-camera:
+    image: onvif/device-test-tool:latest
+    environment:
+      - DEVICE_IP=0.0.0.0
+      - DEVICE_PORT=8080
+    ports:
+      - "8080:8080"
+    command: ["--mock", "--profile", "Profile_S"]
+
+  # MJPEG test camera
+  mjpeg-camera:
+    image: linuxserver/mjpeg-streamer:latest
+    environment:
+      - INPUT=uvc
+      - DEVICE=/dev/video0
+      - RESOLUTION=640x480
+      - FRAMERATE=10
+    ports:
+      - "8081:8080"
+    devices:
+      - "/dev/video0:/dev/video0"
+    # Note: requires actual camera device, will fail in CI without hardware
+
+networks:
+  default:
+    name: ipcam-test-network

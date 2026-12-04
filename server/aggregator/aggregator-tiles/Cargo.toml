@@ -1,0 +1,38 @@
+[package]
+name = "aggregator-tiles"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[dependencies]
+# Workspace
+tokio = { workspace = true, features = ["full", "tracing"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+h3o = { workspace = true }
+bytes = { workspace = true }
+
+# PMTiles
+pmtiles = { version = "0.3", features = ["async"] }
+pmtiles-writer = "0.1"
+
+# Vector tiles
+mvt = "0.1"
+
+# Database
+sqlx = { workspace = true, features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "migrate"] }
+tokio-postgres = { workspace = true }
+postgis = { workspace = true }
+
+# Cloud storage
+aws-sdk-s3 = { version = "1.0", features = ["tokio", "streaming"] }
+object_store = { version = "0.10", features = ["aws", "memory", "local"] }
+
+# Compression
+flate2 = "1.0"
+zstd = "0.13"

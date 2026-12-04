@@ -1,0 +1,227 @@
+# AETHER License Matrix Configuration
+# Maps source IDs to license information for Gate G8 verification
+
+sources:
+  # Core data sources
+  adsb-lol:
+    license: "FairUse"
+    commercial_use: false
+    redistribution: false
+    attribution: "Data from adsb.lol"
+    g8_signoff: "G8-2024-001"
+    privacy_class: "PublicSensitive"
+  
+  aisstream:
+    license: "FairUse"
+    commercial_use: false
+    redistribution: false
+    attribution: "AIS data from AISStream"
+    g8_signoff: "G8-2024-002"
+    privacy_class: "PublicSensitive"
+  
+  usgs-earthquakes:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Earthquake data from USGS"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  nasa-firms:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Fire data from NASA FIRMS"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  nws-weather:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Weather data from NWS"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  celestrak-satellites:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "TLE data from CelesTrak"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  openaq-airquality:
+    license: "CC_BY_4_0"
+    commercial_use: true
+    redistribution: true
+    attribution: "Air quality data from OpenAQ"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  blitzortung-lightning:
+    license: "Custom"
+    commercial_use: false
+    redistribution: false
+    attribution: "Lightning data from Blitzortung"
+    g8_signoff: "G8-2024-003"
+    privacy_class: "Public"
+    custom_license: "Blitzortung data license - non-commercial use only"
+  
+  noaa-climate:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Climate data from NOAA NCEI"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  iowa-mesonet-radiation:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Radiation data from Iowa State Mesonet"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  usgs-seismic-volcanic:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Seismic/volcanic data from USGS"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  noaa-marine:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Marine data from NOAA ERDDAP"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  faa-notam:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "NOTAM data from FAA"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  noaa-spaceweather:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Space weather data from NOAA SWPC"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  nab-pollen:
+    license: "CC_BY_4_0"
+    commercial_use: true
+    redistribution: true
+    attribution: "Pollen data from NAB/AAAAI"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  gtfs-realtime-traffic:
+    license: "Apache_2_0"
+    commercial_use: true
+    redistribution: true
+    attribution: "GTFS-RT data from transit agencies"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  social-events:
+    license: "Custom"
+    commercial_use: false
+    redistribution: false
+    attribution: "Social media data from X/Reddit APIs"
+    g8_signoff: "G8-2024-004"
+    privacy_class: "Restricted"
+    custom_license: "X API Terms of Service"
+  
+  census-demographics:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Demographic data from US Census Bureau"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  fred-economic:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Economic data from FRED/St. Louis Fed"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  eia-energy:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Energy data from US EIA"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  osm-infrastructure:
+    license: "ODbL_1_0"
+    commercial_use: true
+    redistribution: true
+    attribution: "Infrastructure data from OpenStreetMap"
+    g8_signoff: null
+    privacy_class: "Public"
+  
+  fema-disasters:
+    license: "PublicDomain"
+    commercial_use: true
+    redistribution: true
+    attribution: "Disaster data from FEMA"
+    g8_signoff: null
+    privacy_class: "Public"
+
+# Denylist - prohibited licenses/dependencies
+denylist:
+  licenses:
+    - "ProprietaryRestricted"
+    - "GPL-3.0-only"
+    - "AGPL-3.0-only"
+  
+  packages:
+    - "com.google.mlkit:face-detection"
+    - "com.google.mlkit:barcode-scanning"
+    - "com.google.mlkit:text-recognition"
+    - "org.openalpr:openalpr"
+    - "com.jcraft:jsch"
+    - "org.jpcap:jpcap"
+
+# G8 Sign-off tracking
+g8_signoffs:
+  "G8-2024-001":
+    source: "adsb-lol"
+    status: "approved"
+    reviewer: "legal-team"
+    date: "2024-01-15"
+    notes: "Fair use for non-commercial aviation tracking"
+  
+  "G8-2024-002":
+    source: "aisstream"
+    status: "approved"
+    reviewer: "legal-team"
+    date: "2024-01-15"
+    notes: "Fair use for maritime awareness"
+  
+  "G8-2024-003":
+    source: "blitzortung-lightning"
+    status: "approved"
+    reviewer: "legal-team"
+    date: "2024-02-01"
+    notes: "Non-commercial license per Blitzortung terms"
+  
+  "G8-2024-004":
+    source: "social-events"
+    status: "pending"
+    reviewer: "legal-team"
+    date: "2024-03-01"
+    notes: "Requires X API elevated access review"

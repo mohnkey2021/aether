@@ -1,0 +1,100 @@
+{
+  "app_info": {
+    "package_name": "org.aether",
+    "version": "1.0.0",
+    "target_audience": "general",
+    "contains_ads": false
+  },
+  "data_collected": [
+    {
+      "type": "location",
+      "data_types": ["precise_location", "approximate_location"],
+      "purpose": "app_functionality",
+      "description": "Display user position on globe, calculate distances to entities, enable AR sky lens",
+      "optional": true,
+      "shared_with_third_parties": false,
+      "encrypted_in_transit": true,
+      "encrypted_at_rest": true,
+      "user_can_delete": true,
+      "retention_period": "session_only"
+    },
+    {
+      "type": "camera",
+      "data_types": ["photos", "videos"],
+      "purpose": "app_functionality",
+      "description": "AR sky lens camera view, IP camera stream display",
+      "optional": true,
+      "shared_with_third_parties": false,
+      "encrypted_in_transit": true,
+      "encrypted_at_rest": false,
+      "user_can_delete": true,
+      "retention_period": "session_only"
+    },
+    {
+      "type": "microphone",
+      "data_types": ["voice_recordings"],
+      "purpose": "app_functionality",
+      "description": "Voice commands for agent interaction",
+      "optional": true,
+      "shared_with_third_parties": false,
+      "encrypted_in_transit": true,
+      "encrypted_at_rest": false,
+      "user_can_delete": true,
+      "retention_period": "immediate_processing_only"
+    },
+    {
+      "type": "device_ids",
+      "data_types": ["android_id", "advertising_id"],
+      "purpose": "analytics",
+      "description": "Aggregator device registration, sync coordination",
+      "optional": false,
+      "shared_with_third_parties": false,
+      "encrypted_in_transit": true,
+      "encrypted_at_rest": true,
+      "user_can_delete": true,
+      "retention_period": "account_lifetime"
+    },
+    {
+      "type": "app_performance",
+      "data_types": ["crash_logs", "performance_metrics"],
+      "purpose": "analytics",
+      "description": "Error reporting, latency monitoring, battery/thermal tracking",
+      "optional": true,
+      "shared_with_third_parties": false,
+      "encrypted_in_transit": true,
+      "encrypted_at_rest": true,
+      "user_can_delete": true,
+      "retention_period": "90_days"
+    }
+  ],
+  "data_not_collected": [
+    "personal_info",
+    "financial_info",
+    "health_info",
+    "contacts",
+    "messages",
+    "calendar",
+    "biometric_data",
+    "web_browsing_history"
+  ],
+  "third_party_sdks": [
+    {
+      "name": "Google Play Services",
+      "purpose": "Location, Maps, ML Kit",
+      "data_shared": ["location", "device_id"]
+    },
+    {
+      "name": "Cesium Native",
+      "purpose": "3D Globe Rendering",
+      "data_shared": []
+    },
+    {
+      "name": "LiteRT (TensorFlow Lite)",
+      "purpose": "On-device ML inference",
+      "data_shared": []
+    }
+  ],
+  "privacy_policy_url": "https://aether.example.com/privacy",
+  "data_deletion_url": "https://aether.example.com/delete-data",
+  "contact_email": "privacy@aether.example.com"
+}

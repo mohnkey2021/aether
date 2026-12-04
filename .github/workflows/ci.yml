@@ -31,6 +31,10 @@ jobs:
           cache: true
       - name: Make gradlew executable
         run: chmod +x gradlew
+      - name: Gradle version
+        run: ./gradlew --version
+      - name: List projects
+        run: ./gradlew projects --no-daemon
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --info --stacktrace
       - name: Upload Debug APK

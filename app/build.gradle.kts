@@ -2,12 +2,12 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.google.dagger.hilt.android") version "2.48.1" apply false
-    id("androidx.navigation.safeargs.kotlin") version "2.7.7" apply false
+    id("com.google.dagger.hilt.android") version "2.48.1"
+    id("androidx.navigation.safeargs.kotlin") version "2.7.7"
 }
 
 android {
-    namespace = "org.aether.app"
+    namespace = "org.aether"
     compileSdk = 34
 
     defaultConfig {
@@ -87,8 +87,6 @@ android {
             buildConfigField("String", "DEVICE_TIER", "\"C\"")
         }
     }
-
-    namespace = "org.aether"
 }
 
 dependencies {

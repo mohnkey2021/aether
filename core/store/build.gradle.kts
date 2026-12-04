@@ -2,6 +2,7 @@ plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("org.jetbrains.kotlin.kapt")
 }
 
 android {
@@ -38,11 +39,10 @@ dependencies {
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
     implementation("net.zetetic:android-database-sqlcipher:$sqlcipherVersion")
-    // KSP disabled - using Room without compiler for now
-    // ksp("androidx.room:room-compiler:$roomVersion")
+    kapt("androidx.room:room-compiler:$roomVersion")
 
     // SQLite Vec for vector search (Gate G2)
-    implementation("org.xerial:sqlite-jdbc:3.45.1.0")  // Base, vec loaded separately
+    implementation("org.xerial:sqlite-jdbc:3.45.1.0")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")

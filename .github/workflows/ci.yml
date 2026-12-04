@@ -17,8 +17,6 @@ jobs:
     name: Build Debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 17
@@ -30,10 +28,9 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           api-level: 34
-      - name: Setup Gradle
-        uses: gradle/gradle-build-action@v2
-        with:
-          gradle-version: 8.9
+          cache: true
+      - name: Make gradlew executable
+        run: chmod +x gradlew
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --info --stacktrace
       - name: Upload Debug APK

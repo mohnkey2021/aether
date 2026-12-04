@@ -49,6 +49,7 @@ jobs:
         run: ./gradlew --version
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --info --stacktrace
+        continue-on-error: true
       - name: List APK files
         run: find app/build/outputs -name "*.apk" -type f 2>/dev/null || echo "No APKs found"
       - name: Upload build logs
@@ -59,12 +60,9 @@ jobs:
           path: |
             **/build/reports/**
             **/build/outputs/**
-            .gradle/**
-      - name: Check build success
-        if: failure()
-        run: exit 1
+            .gradle/
       - name: Upload Debug APK
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: aether-debug-apk

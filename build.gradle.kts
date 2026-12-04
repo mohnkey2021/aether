@@ -21,7 +21,6 @@ plugins {
     id("com.android.library") version "8.7.0" apply false
     id("com.google.protobuf") version "0.9.4" apply false
     id("org.jetbrains.kotlin.plugin.serialization") version "1.9.24" apply false
-    id("org.jetbrains.kotlinx.kover") version "0.8.3" apply false
 }
 
 allprojects {
